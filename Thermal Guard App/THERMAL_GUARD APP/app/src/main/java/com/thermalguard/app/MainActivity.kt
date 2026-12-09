@@ -283,6 +283,7 @@ class MainActivity : AppCompatActivity(), LoginFragment.Callback, PendingFragmen
         val destinations = listOf(
             R.id.navDashboard to binding.navDashboard,
             R.id.navAlerts to binding.navAlerts,
+            R.id.navHistory to binding.navHistory,
             R.id.navDiagnostics to binding.navDiagnostics,
             R.id.navStaff to binding.navStaff,
             R.id.navSettings to binding.navSettings
@@ -308,6 +309,7 @@ class MainActivity : AppCompatActivity(), LoginFragment.Callback, PendingFragmen
         listOf(
             binding.navDashboard,
             binding.navAlerts,
+            binding.navHistory,
             binding.navDiagnostics,
             binding.navStaff,
             binding.navSettings
@@ -328,6 +330,7 @@ class MainActivity : AppCompatActivity(), LoginFragment.Callback, PendingFragmen
         val destinations = listOf(
             Triple(R.id.navDashboard, binding.navDashboard, binding.navDashboardIcon) to binding.navDashboardLabel,
             Triple(R.id.navAlerts, binding.navAlerts, binding.navAlertsIcon) to binding.navAlertsLabel,
+            Triple(R.id.navHistory, binding.navHistory, binding.navHistoryIcon) to binding.navHistoryLabel,
             Triple(R.id.navDiagnostics, binding.navDiagnostics, binding.navDiagnosticsIcon) to binding.navDiagnosticsLabel,
             Triple(R.id.navStaff, binding.navStaff, binding.navStaffIcon) to binding.navStaffLabel,
             Triple(R.id.navSettings, binding.navSettings, binding.navSettingsIcon) to binding.navSettingsLabel
@@ -367,6 +370,7 @@ class MainActivity : AppCompatActivity(), LoginFragment.Callback, PendingFragmen
         val fragment: Fragment = when (itemId) {
             R.id.navDashboard -> DashboardFragment()
             R.id.navAlerts -> AlertsFragment()
+            R.id.navHistory -> WeeklyFragment()
             R.id.navDiagnostics -> DiagnosticsFragment()
             R.id.navStaff -> if (role == "admin") StaffFragment() else AccessFragment()
             R.id.navSettings -> SettingsFragment()
@@ -389,6 +393,7 @@ class MainActivity : AppCompatActivity(), LoginFragment.Callback, PendingFragmen
         val role = profile?.role?.trim()?.lowercase().orEmpty()
         val itemId = when (destination?.trim()?.lowercase()) {
             "alerts" -> R.id.navAlerts
+            "history", "weekly" -> R.id.navHistory
             "diagnostics" -> R.id.navDiagnostics
             "staff", "access" -> R.id.navStaff
             "settings" -> R.id.navSettings
@@ -511,6 +516,8 @@ class MainActivity : AppCompatActivity(), LoginFragment.Callback, PendingFragmen
     }
 
     fun openAlerts() = selectNavigation(R.id.navAlerts)
+
+    fun openHistory() = selectNavigation(R.id.navHistory)
 
     fun openSettings() = selectNavigation(R.id.navSettings)
 

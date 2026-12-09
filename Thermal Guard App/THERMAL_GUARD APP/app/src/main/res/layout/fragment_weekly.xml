@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg_app_main" android:paddingHorizontal="18dp" tools:context=".ui.WeeklyFragment" tools:showIn="@layout/activity_main">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="72dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Weekly History" android:textColor="@color/tg_text" android:textSize="27sp" android:textStyle="bold"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Peak temperature at each threshold, Monday to Sunday" android:textColor="@color/tg_muted" android:textSize="12sp"/>
+        </LinearLayout>
+        <ImageButton android:id="@+id/btnRefreshWeek" android:layout_width="46dp" android:layout_height="46dp" android:background="@drawable/bg_icon_circle" android:contentDescription="Refresh" android:padding="12dp" android:src="@drawable/ic_settings_refresh" app:tint="@color/tg_blue_2"/>
+    </LinearLayout>
+
+    <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="@color/tg_surface_2" app:cardCornerRadius="18dp" app:strokeColor="@color/tg_border" app:strokeWidth="1dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:padding="4dp">
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnPrevWeek" style="@style/Widget.Material3.Button.TextButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="Previous week" android:insetLeft="0dp" android:insetRight="0dp" android:padding="0dp" android:text="‹" android:textColor="@color/tg_blue_2" android:textSize="24sp"/>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
+                <TextView android:id="@+id/tvWeekRange" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/tg_text" android:textSize="16sp" android:textStyle="bold"/>
+                <TextView android:id="@+id/tvWeekLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/tg_muted" android:textSize="11sp"/>
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnNextWeek" style="@style/Widget.Material3.Button.TextButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="Next week" android:insetLeft="0dp" android:insetRight="0dp" android:padding="0dp" android:text="›" android:textColor="@color/tg_blue_2" android:textSize="24sp"/>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:clipToPadding="false" android:paddingTop="10dp" android:paddingBottom="18dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/tvWeekSummary" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="10dp" android:textColor="@color/tg_text" android:textSize="13sp"/>
+
+            <ProgressBar android:id="@+id/weeklyProgress" style="?android:attr/progressBarStyle" android:layout_width="36dp" android:layout_height="36dp" android:layout_gravity="center_horizontal" android:layout_marginVertical="24dp" android:visibility="gone"/>
+
+            <LinearLayout android:id="@+id/weeklyDays" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

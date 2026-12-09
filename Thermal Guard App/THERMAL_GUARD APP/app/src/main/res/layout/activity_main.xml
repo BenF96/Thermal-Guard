@@ -82,6 +82,23 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/navHistory"
+                style="@style/ThermalGuardNavigationItem"
+                android:contentDescription="Weekly history">
+
+                <ImageView
+                    android:id="@+id/navHistoryIcon"
+                    style="@style/ThermalGuardNavigationIcon"
+                    android:contentDescription="Weekly history"
+                    android:src="@drawable/nav_history_icon" />
+
+                <TextView
+                    android:id="@+id/navHistoryLabel"
+                    style="@style/ThermalGuardNavigationLabel"
+                    android:text="History" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/navDiagnostics"
                 style="@style/ThermalGuardNavigationItem"
                 android:contentDescription="System health">
