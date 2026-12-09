@@ -353,6 +353,64 @@ class ThermalRepository {
         handle.systemAlertsQuery.removeEventListener(handle.systemAlertsListener)
     }
 
+    /**
+     * Firebase push-id prefix for a time: the first 8 characters of a push id
+     * encode its creation time, so ordering by key is ordering by time.
+     */
+    private fun pushKeyPrefix(epochMillis: Long): String {
+        val chars = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz"
+        var t = epochMillis.coerceAtLeast(0L)
+        val out = CharArray(8)
+        for (i in 7 downTo 0) {
+            out[i] = chars[(t % 64).toInt()]
+            t /= 64
+        }
+        return String(out)
+    }
+
+    /**
+     * One-shot read of the Raspberry Pi's per-minute history for every zone
+     * between [startMillis] and [endMillis]. History is keyed by push id, so the
+     * query is bounded by key and downloads only that time range. A day of slack
+     * after [endMillis] keeps samples the Pi replayed after an internet outage.
+     * Callbacks run on the main thread.
+     */
+    fun loadHistory(
+        startMillis: Long,
+        endMillis: Long,
+        done: (List<HistorySample>?, String?) -> Unit
+    ) {
+        val zones = listOf("entrance" to "Entrance", "exit" to "Exit", "front" to "Front of ComLab 1")
+        val result = mutableListOf<HistorySample>()
+        var remaining = zones.size
+        var failure: String? = null
+        val startKey = pushKeyPrefix(startMillis)
+        val endKey = pushKeyPrefix(endMillis + 86_400_000L) + "~"
+        zones.forEach { (id, fallbackName) ->
+            root.child("history/$id").orderByKey().startAt(startKey).endAt(endKey).get()
+                .addOnSuccessListener { s ->
+                    s.children.forEach { c ->
+                        val temperature = c.double("temperature") ?: return@forEach
+                        val millis = parseAlertTimestampMillis(c.child("epoch").value)
+                            .takeIf { it > 0L }
+                            ?: parseAlertTimestampMillis(c.child("timestamp").value)
+                        if (millis in startMillis until endMillis) {
+                            result += HistorySample(id, fallbackName, temperature, c.str("status"), millis)
+                        }
+                    }
+                }
+                .addOnFailureListener { e ->
+                    failure = e.message ?: "history/$id unavailable"
+                }
+                .addOnCompleteListener {
+                    remaining -= 1
+                    if (remaining == 0) {
+                        if (failure != null && result.isEmpty()) done(null, failure) else done(result.toList(), failure)
+                    }
+                }
+        }
+    }
+
     fun deleteAlert(alert: AlertItem, done: (Boolean, String?) -> Unit = { _, _ -> }) {
         if (alert.key.isBlank() || alert.sourcePath !in setOf("alerts", "system_alerts")) {
             done(false, "Alert has no valid Firebase key")

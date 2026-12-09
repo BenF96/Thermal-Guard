@@ -36,6 +36,20 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="LIVE DATA" android:textColor="@color/tg_green" android:textSize="10sp" android:textStyle="bold"/>
         </LinearLayout>
 
+        <!-- Combined temperature: (Entrance + Exit + Front) / 3 -->
+        <com.google.android.material.card.MaterialCardView android:id="@+id/averageCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" app:cardBackgroundColor="@color/tg_surface_2" app:cardCornerRadius="22dp" app:strokeColor="@color/tg_border" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:padding="18dp">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Average temperature" android:textColor="@color/tg_text" android:textSize="16sp" android:textStyle="bold"/>
+                    <TextView android:id="@+id/tvAverageFormula" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="All 3 zones combined ÷ 3" android:textColor="@color/tg_muted" android:textSize="11sp"/>
+                </LinearLayout>
+                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:orientation="vertical">
+                    <TextView android:id="@+id/tvAverageTemp" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--.-- °C" android:textColor="@color/tg_text" android:textSize="28sp" android:textStyle="bold"/>
+                    <com.google.android.material.chip.Chip android:id="@+id/chipAverage" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="OFFLINE" android:textSize="10sp" android:textStyle="bold" app:chipMinHeight="28dp"/>
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <androidx.recyclerview.widget.RecyclerView android:id="@+id/zoneList" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:nestedScrollingEnabled="false" tools:listitem="@layout/item_zone" tools:itemCount="3"/>
 
         <com.google.android.material.card.MaterialCardView android:id="@+id/sirenCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" app:cardBackgroundColor="@color/tg_surface_2" app:cardCornerRadius="22dp" app:strokeColor="@color/tg_border" app:strokeWidth="1dp">

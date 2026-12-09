@@ -113,6 +113,24 @@ object UiUtils {
     fun zoneHumidityText(zone: ZoneReading, nowMillis: Long = ServerClock.now()): String =
         zoneHumidityText(zone, controllerOnline = true, nowMillis = nowMillis)
 
+    /**
+     * Combined temperature of the live zones: (T1 + T2 + T3) / 3 when all three
+     * are online. An offline zone is left out (sum / online count) instead of
+     * being counted as 0 °C. Returns null when no zone has a live reading.
+     */
+    fun averageTemperature(
+        zones: List<ZoneReading>,
+        controllerOnline: Boolean,
+        nowMillis: Long = ServerClock.now()
+    ): Pair<Double, Int>? {
+        val live = zones.mapNotNull { z ->
+            if (effectiveZoneStatus(z, controllerOnline, nowMillis).equals("OFFLINE", true)) null
+            else z.temperature?.takeIf { it.isFinite() }
+        }
+        if (live.isEmpty()) return null
+        return live.sum() / live.size to live.size
+    }
+
     fun effectiveOnlineCount(
         zones: List<ZoneReading>,
         controllerOnline: Boolean,

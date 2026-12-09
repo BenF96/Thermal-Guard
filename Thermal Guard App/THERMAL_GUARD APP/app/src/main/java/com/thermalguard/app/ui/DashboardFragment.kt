@@ -155,6 +155,7 @@ class DashboardFragment : Fragment() {
             setSirenButtonsEnabled(false)
             UiUtils.bindDetails(current.piDetails, listOf(DetailRow("Status", "Waiting for first heartbeat")))
             UiUtils.bindDetails(current.sirenDetails, emptyList())
+            renderAverage(null, false, ServerClock.now())
             return
         }
 
@@ -164,6 +165,7 @@ class DashboardFragment : Fragment() {
         adapter.setControllerOnline(controllerOnline)
         adapter.notifyDataSetChanged()
         renderDetails(system, controllerOnline, now)
+        renderAverage(system, controllerOnline, now)
 
         // Dashboard header is intentionally controller-only. Sensor health is
         // shown by each zone card and on the Health screen, so the Raspberry Pi
@@ -271,6 +273,34 @@ class DashboardFragment : Fragment() {
             DetailRow("Local IP", system.controller_local_ip.ifBlank { "--" })
         ))
         UiUtils.bindDetails(b.sirenDetails, UiUtils.sirenRows(system, online))
+    }
+
+    /** Average of the three zone temperatures: (Entrance + Exit + Front) / 3. */
+    private fun renderAverage(system: LiveSystem?, online: Boolean, now: Long) {
+        val b = _binding ?: return
+        val total = latestZones.size.takeIf { it > 0 } ?: 3
+        val result = if (system != null) UiUtils.averageTemperature(latestZones, online, now) else null
+        if (result == null) {
+            b.tvAverageTemp.text = "--.-- °C"
+            b.tvAverageTemp.setTextColor(ContextCompat.getColor(requireContext(), R.color.tg_muted))
+            b.tvAverageFormula.text = "All $total zones combined ÷ $total • no live readings"
+            UiUtils.styleChip(b.chipAverage, "OFFLINE")
+            return
+        }
+        val (average, count) = result
+        val level = when {
+            average >= system!!.critical_temp_c -> "CRITICAL"
+            average >= system.warning_temp_c -> "WARNING"
+            else -> "NORMAL"
+        }
+        b.tvAverageTemp.text = String.format(java.util.Locale.US, "%.2f °C", average)
+        b.tvAverageTemp.setTextColor(UiUtils.statusColor(requireContext(), level))
+        b.tvAverageFormula.text = if (count == total) {
+            "All $total zones combined ÷ $total"
+        } else {
+            "$count of $total sensors online • ÷ $count"
+        }
+        UiUtils.styleChip(b.chipAverage, level)
     }
 
     private fun setSirenButtonsEnabled(enabled: Boolean) {
