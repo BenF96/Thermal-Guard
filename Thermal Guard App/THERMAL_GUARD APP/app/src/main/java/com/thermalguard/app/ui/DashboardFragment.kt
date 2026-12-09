@@ -275,7 +275,7 @@ class DashboardFragment : Fragment() {
         UiUtils.bindDetails(b.sirenDetails, UiUtils.sirenRows(system, online))
     }
 
-    /** Average of the three zone temperatures: (Entrance + Exit + Front) / 3. */
+    /** Average of the three zones: (Entrance + Exit + Front) / 3, temperature and humidity. */
     private fun renderAverage(system: LiveSystem?, online: Boolean, now: Long) {
         val b = _binding ?: return
         val total = latestZones.size.takeIf { it > 0 } ?: 3
@@ -283,7 +283,8 @@ class DashboardFragment : Fragment() {
         if (result == null) {
             b.tvAverageTemp.text = "--.-- °C"
             b.tvAverageTemp.setTextColor(ContextCompat.getColor(requireContext(), R.color.tg_muted))
-            b.tvAverageFormula.text = "All $total zones combined ÷ $total • no live readings"
+            b.tvAverageHumidity.text = "Humidity --.-- %"
+            b.tvAverageFormula.text = "All $total zones combined • no live readings"
             UiUtils.styleChip(b.chipAverage, "OFFLINE")
             return
         }
@@ -295,10 +296,12 @@ class DashboardFragment : Fragment() {
         }
         b.tvAverageTemp.text = String.format(java.util.Locale.US, "%.2f °C", average)
         b.tvAverageTemp.setTextColor(UiUtils.statusColor(requireContext(), level))
+        b.tvAverageHumidity.text = UiUtils.averageHumidity(latestZones, online, now)
+            ?.let { String.format(java.util.Locale.US, "Humidity %.2f %%", it) } ?: "Humidity --.-- %"
         b.tvAverageFormula.text = if (count == total) {
-            "All $total zones combined ÷ $total"
+            "All $total zones combined"
         } else {
-            "$count of $total sensors online • ÷ $count"
+            "$count of $total sensors online"
         }
         UiUtils.styleChip(b.chipAverage, level)
     }

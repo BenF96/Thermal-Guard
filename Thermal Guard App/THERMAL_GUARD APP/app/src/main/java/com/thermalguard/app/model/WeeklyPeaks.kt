@@ -40,7 +40,9 @@ data class DayPeak(
     val dayAverageHumidity: Double? = null,
     val dayMaxHumidity: Double? = null,
     /** Humidity logged with the peak threshold reading (null for alert-only peaks). */
-    val thresholdPeakHumidity: Double? = null
+    val thresholdPeakHumidity: Double? = null,
+    /** Humidity logged with the day's highest temperature. */
+    val dayMaxHumidityAtHigh: Double? = null
 ) {
     val hasData: Boolean get() = dayMaxC != null || thresholdPeakC != null
 }
@@ -209,7 +211,8 @@ object WeeklyPeaksCalculator {
                 dayAverageC = dayPoints.filter { it.isSample }.map { it.temperature }.takeIf { it.isNotEmpty() }?.average(),
                 dayAverageHumidity = dayPoints.mapNotNull { it.humidity }.takeIf { it.isNotEmpty() }?.average(),
                 dayMaxHumidity = dayPoints.mapNotNull { it.humidity }.maxOrNull(),
-                thresholdPeakHumidity = peak?.humidity
+                thresholdPeakHumidity = peak?.humidity,
+                dayMaxHumidityAtHigh = max?.humidity
             )
         }
         return WeekPeaks(monday, days)

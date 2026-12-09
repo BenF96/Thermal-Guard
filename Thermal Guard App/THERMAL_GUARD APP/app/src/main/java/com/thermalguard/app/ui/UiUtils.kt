@@ -131,6 +131,16 @@ object UiUtils {
         return live.sum() / live.size to live.size
     }
 
+    /** Average humidity (%) of the live zones, on the same rules as [averageTemperature]. */
+    fun averageHumidity(
+        zones: List<ZoneReading>,
+        controllerOnline: Boolean,
+        nowMillis: Long = ServerClock.now()
+    ): Double? = zones.mapNotNull { z ->
+        if (effectiveZoneStatus(z, controllerOnline, nowMillis).equals("OFFLINE", true)) null
+        else z.humidity?.takeIf { it.isFinite() }
+    }.takeIf { it.isNotEmpty() }?.average()
+
     fun effectiveOnlineCount(
         zones: List<ZoneReading>,
         controllerOnline: Boolean,

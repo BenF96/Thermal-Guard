@@ -112,6 +112,7 @@ class WeeklyPeaksCalculatorTest {
         assertEquals(65.0, mon.dayAverageHumidity!!, 0.001)
         assertEquals(70.0, mon.dayMaxHumidity!!, 0.001)
         assertEquals(70.0, mon.thresholdPeakHumidity!!, 0.001)
+        assertEquals(70.0, mon.dayMaxHumidityAtHigh!!, 0.001)
 
         val combined = WeeklyPeaksCalculator.combinedAverageSamples(
             listOf(

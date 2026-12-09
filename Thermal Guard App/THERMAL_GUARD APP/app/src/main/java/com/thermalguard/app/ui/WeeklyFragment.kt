@@ -174,7 +174,7 @@ class WeeklyFragment : Fragment() {
     /** Zone header: name, its week peak badge and a one-line summary. */
     private fun bindZoneHeader(header: ItemWeeklyZoneHeaderBinding, name: String, week: WeekPeaks) {
         val ctx = header.root.context
-        header.tvZoneName.text = if (name == "Average") "Average • all 3 zones ÷ 3" else name
+        header.tvZoneName.text = if (name == "Average") "Average • all 3 zones" else name
         val peak = week.weekPeak
         val dayFormat = DateTimeFormatter.ofPattern("EEEE", Locale.US)
         when {
@@ -249,6 +249,11 @@ class WeeklyFragment : Fragment() {
             }
         }
         row.tvPeakSub.visibility = if (row.tvPeakSub.text.isNullOrBlank()) View.GONE else View.VISIBLE
+        // Humidity beside the temperature: logged with that reading, else the day's average.
+        val shownHumidity = (if (peak != null) day.thresholdPeakHumidity else day.dayMaxHumidityAtHigh)
+            ?: day.dayAverageHumidity
+        row.tvPeakHumidity.text = shownHumidity?.let { String.format(Locale.US, "%.0f%% RH", it) } ?: ""
+        row.tvPeakHumidity.visibility = if (shownHumidity == null) View.GONE else View.VISIBLE
         row.tvHumidity.text = humidityText(day)
         row.tvHumidity.visibility = if (row.tvHumidity.text.isNullOrBlank()) View.GONE else View.VISIBLE
     }
