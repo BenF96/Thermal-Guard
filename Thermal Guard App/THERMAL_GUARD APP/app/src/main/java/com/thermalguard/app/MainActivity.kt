@@ -464,6 +464,8 @@ class MainActivity : AppCompatActivity(), LoginFragment.Callback, PendingFragmen
     private fun navIdForFragment(fragment: Fragment?): Int = when (fragment) {
         is DashboardFragment -> R.id.navDashboard
         is AlertsFragment -> R.id.navAlerts
+        is WeeklyFragment -> R.id.navHistory
+        is ThresholdLogFragment -> if (fragment.openedFromSettings) R.id.navSettings else R.id.navHistory
         is DiagnosticsFragment -> R.id.navDiagnostics
         is StaffFragment, is AccessFragment -> R.id.navStaff
         is SettingsFragment -> R.id.navSettings
@@ -518,6 +520,16 @@ class MainActivity : AppCompatActivity(), LoginFragment.Callback, PendingFragmen
     fun openAlerts() = selectNavigation(R.id.navAlerts)
 
     fun openHistory() = selectNavigation(R.id.navHistory)
+
+    /** Threshold Changes page; the tab it was opened from stays highlighted. */
+    fun openThresholdLog(fromSettings: Boolean) {
+        val p = profile ?: return
+        val role = p.role.trim().lowercase()
+        if (!p.active || (role != "admin" && role != "staff")) return
+        currentNavItemId = if (fromSettings) R.id.navSettings else R.id.navHistory
+        updateSelectedNavigation(currentNavItemId)
+        show(ThresholdLogFragment.newInstance(fromSettings), true)
+    }
 
     fun openSettings() = selectNavigation(R.id.navSettings)
 

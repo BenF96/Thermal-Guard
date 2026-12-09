@@ -395,7 +395,7 @@ class ThermalRepository {
                             .takeIf { it > 0L }
                             ?: parseAlertTimestampMillis(c.child("timestamp").value)
                         if (millis in startMillis until endMillis) {
-                            result += HistorySample(id, fallbackName, temperature, c.str("status"), millis)
+                            result += HistorySample(id, fallbackName, temperature, c.str("status"), millis, c.double("humidity"))
                         }
                     }
                 }
@@ -621,10 +621,96 @@ class ThermalRepository {
             .addOnCompleteListener { done(it.isSuccessful, it.exception?.message) }
     }
 
-    fun setThresholds(warning: Double, critical: Double, done: (Boolean, String?) -> Unit) {
+    /**
+     * Saves the thresholds and, in the same atomic write, appends who changed
+     * them to /threshold_log (name, email, role, old and new values). If the
+     * log is refused (database.rules.json not yet published), the thresholds
+     * are still saved and the caller is told the change was not logged.
+     */
+    fun setThresholds(
+        warning: Double,
+        critical: Double,
+        actor: AppUser?,
+        done: (Boolean, String?) -> Unit
+    ) {
         if (warning < 0 || critical > 80 || warning >= critical) return done(false, "Warning must be lower than critical.")
-        root.child("settings").updateChildren(
-            mapOf("warning_temp_c" to warning, "critical_temp_c" to critical)
-        ).addOnCompleteListener { done(it.isSuccessful, it.exception?.message) }
+        val user = auth.currentUser ?: return done(false, "Not signed in")
+        val thresholds = mapOf("warning_temp_c" to warning, "critical_temp_c" to critical)
+
+        fun saveWithLog(previousWarning: Double?, previousCritical: Double?) {
+            val unchanged = previousWarning == warning && previousCritical == critical
+            val logKey = root.child("threshold_log").push().key
+            if (unchanged || logKey == null) {
+                root.child("settings").updateChildren(thresholds)
+                    .addOnCompleteListener { done(it.isSuccessful, it.exception?.message) }
+                return
+            }
+            val entry = mutableMapOf<String, Any?>(
+                "warning_temp_c" to warning,
+                "critical_temp_c" to critical,
+                "previous_warning_temp_c" to previousWarning,
+                "previous_critical_temp_c" to previousCritical,
+                "changedBy" to user.uid,
+                "changedByName" to (actor?.displayName?.takeIf { it.isNotBlank() } ?: user.displayName ?: ""),
+                "changedByEmail" to (actor?.email?.takeIf { it.isNotBlank() } ?: user.email ?: ""),
+                "changedByRole" to (actor?.role?.trim()?.lowercase() ?: ""),
+                "changedAt" to ServerValue.TIMESTAMP
+            )
+            val updates = hashMapOf<String, Any?>(
+                "settings/warning_temp_c" to warning,
+                "settings/critical_temp_c" to critical,
+                "threshold_log/$logKey" to entry
+            )
+            root.updateChildren(updates).addOnCompleteListener { task ->
+                if (task.isSuccessful) return@addOnCompleteListener done(true, null)
+                // Rules without threshold_log refuse the whole write: save the thresholds alone.
+                root.child("settings").updateChildren(thresholds).addOnCompleteListener { plain ->
+                    if (plain.isSuccessful) {
+                        done(true, "Thresholds saved, but the change was not logged. Publish database.rules.json.")
+                    } else {
+                        done(false, plain.exception?.message ?: task.exception?.message)
+                    }
+                }
+            }
+        }
+
+        root.child("settings").get()
+            .addOnSuccessListener { s -> saveWithLog(s.double("warning_temp_c"), s.double("critical_temp_c")) }
+            .addOnFailureListener { saveWithLog(null, null) }
+    }
+
+    private fun parseThresholdChange(s: DataSnapshot) = ThresholdChange(
+        key = s.key.orEmpty(),
+        warningC = s.double("warning_temp_c"),
+        criticalC = s.double("critical_temp_c"),
+        previousWarningC = s.double("previous_warning_temp_c"),
+        previousCriticalC = s.double("previous_critical_temp_c"),
+        changedByUid = s.str("changedBy"),
+        changedByName = s.str("changedByName"),
+        changedByEmail = s.str("changedByEmail"),
+        changedByRole = s.str("changedByRole").lowercase(),
+        changedAtMillis = normalizeEpochMillis(s.child("changedAt").value)
+    )
+
+    /** Newest 200 threshold changes, newest first. */
+    fun observeThresholdLog(
+        onChanged: (List<ThresholdChange>) -> Unit,
+        onError: (String) -> Unit = {}
+    ): Pair<Query, ValueEventListener> {
+        val query = root.child("threshold_log").orderByChild("changedAt").limitToLast(200)
+        val listener = query.addValueEventListener(object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                runCatching {
+                    s.children.map(::parseThresholdChange).sortedByDescending { it.changedAtMillis }
+                }.onSuccess(onChanged)
+                    .onFailure { onError("Threshold log error: ${it.message ?: "invalid data"}") }
+            }
+            override fun onCancelled(e: DatabaseError) = onError(firebaseError("threshold_log", e))
+        })
+        return query to listener
+    }
+
+    fun removeThresholdLogObserver(handle: Pair<Query, ValueEventListener>) {
+        handle.first.removeEventListener(handle.second)
     }
 }

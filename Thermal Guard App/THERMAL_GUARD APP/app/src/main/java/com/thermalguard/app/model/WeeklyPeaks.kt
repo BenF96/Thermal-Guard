@@ -13,7 +13,9 @@ data class HistorySample(
     val temperature: Double,
     /** Pi alarm level when the reading was logged (NORMAL / WARNING / CRITICAL). */
     val status: String,
-    val epochMillis: Long
+    val epochMillis: Long,
+    /** Relative humidity (%) logged with the reading, when the sensor reported it. */
+    val humidity: Double? = null
 )
 
 /** Highest reading of one day, and the threshold level that day reached. */
@@ -31,7 +33,14 @@ data class DayPeak(
     val criticalSamples: Int = 0,
     /** Highest temperature of the day regardless of threshold (null = no data). */
     val dayMaxC: Double? = null,
-    val dayMaxZone: String = ""
+    val dayMaxZone: String = "",
+    /** Mean of the day's history samples (null = no data). */
+    val dayAverageC: Double? = null,
+    /** Humidity of the day's history samples, in % (null = not reported). */
+    val dayAverageHumidity: Double? = null,
+    val dayMaxHumidity: Double? = null,
+    /** Humidity logged with the peak threshold reading (null for alert-only peaks). */
+    val thresholdPeakHumidity: Double? = null
 ) {
     val hasData: Boolean get() = dayMaxC != null || thresholdPeakC != null
 }
@@ -89,6 +98,61 @@ object WeeklyPeaksCalculator {
         }
     }
 
+    /**
+     * One zone's own week: only that zone's history samples and the
+     * temperature alerts raised for it (matched by zone id, else by name).
+     */
+    fun calculateForZone(
+        zoneId: String,
+        zoneName: String,
+        monday: LocalDate,
+        samples: List<HistorySample>,
+        alerts: List<AlertItem>,
+        warningC: Double,
+        criticalC: Double,
+        zone: ZoneId = ZoneId.systemDefault()
+    ): WeekPeaks = calculate(
+        monday,
+        samples.filter { it.zoneId.equals(zoneId, ignoreCase = true) },
+        alerts.filter { a ->
+            if (a.zone.isNotBlank()) a.zone.equals(zoneId, ignoreCase = true)
+            else a.name.equals(zoneName, ignoreCase = true)
+        },
+        warningC,
+        criticalC,
+        zone
+    )
+
+    const val AVERAGE_ZONE_ID = "average"
+
+    /**
+     * The combined temperature over time, as on the Dashboard: for each minute,
+     * (Entrance + Exit + Front) / 3. A zone with no reading that minute is left
+     * out (sum / zones present) instead of being counted as 0 °C.
+     */
+    fun combinedAverageSamples(samples: List<HistorySample>, name: String = "Average"): List<HistorySample> =
+        samples
+            .filter { it.temperature.isFinite() }
+            .groupBy { it.epochMillis / 60_000L }
+            .map { (minute, bucket) ->
+                val byZone = bucket.groupBy { it.zoneId }.values
+                val perZone = byZone.map { readings -> readings.map { it.temperature }.average() }
+                // Humidity averaged the same way, over the zones that reported it.
+                val perZoneHumidity = byZone.mapNotNull { readings ->
+                    readings.mapNotNull { r -> r.humidity?.takeIf { it.isFinite() } }.takeIf { it.isNotEmpty() }?.average()
+                }
+                HistorySample(
+                    zoneId = AVERAGE_ZONE_ID,
+                    zoneName = name,
+                    temperature = perZone.average(),
+                    // No logged alarm level: the average is compared with the thresholds.
+                    status = "",
+                    epochMillis = bucket.minOf { it.epochMillis }.coerceAtLeast(minute * 60_000L),
+                    humidity = perZoneHumidity.takeIf { it.isNotEmpty() }?.average()
+                )
+            }
+            .sortedBy { it.epochMillis }
+
     fun calculate(
         monday: LocalDate,
         samples: List<HistorySample>,
@@ -105,13 +169,14 @@ object WeeklyPeaksCalculator {
             val temperature: Double,
             val level: TemperatureAlertLevel,
             val millis: Long,
-            val isSample: Boolean
+            val isSample: Boolean,
+            val humidity: Double? = null
         )
 
         val points = buildList {
             samples.forEach { s ->
                 if (s.epochMillis in start until end && s.temperature.isFinite()) {
-                    add(Point(s.zoneName, s.temperature, levelOf(s.status, s.temperature, warningC, criticalC), s.epochMillis, true))
+                    add(Point(s.zoneName, s.temperature, levelOf(s.status, s.temperature, warningC, criticalC), s.epochMillis, true, s.humidity?.takeIf { it.isFinite() }))
                 }
             }
             alerts.forEach { a ->
@@ -140,7 +205,11 @@ object WeeklyPeaksCalculator {
                 warningSamples = dayPoints.count { it.isSample && it.level == TemperatureAlertLevel.WARNING },
                 criticalSamples = dayPoints.count { it.isSample && it.level == TemperatureAlertLevel.CRITICAL },
                 dayMaxC = max?.temperature,
-                dayMaxZone = max?.zoneName.orEmpty()
+                dayMaxZone = max?.zoneName.orEmpty(),
+                dayAverageC = dayPoints.filter { it.isSample }.map { it.temperature }.takeIf { it.isNotEmpty() }?.average(),
+                dayAverageHumidity = dayPoints.mapNotNull { it.humidity }.takeIf { it.isNotEmpty() }?.average(),
+                dayMaxHumidity = dayPoints.mapNotNull { it.humidity }.maxOrNull(),
+                thresholdPeakHumidity = peak?.humidity
             )
         }
         return WeekPeaks(monday, days)

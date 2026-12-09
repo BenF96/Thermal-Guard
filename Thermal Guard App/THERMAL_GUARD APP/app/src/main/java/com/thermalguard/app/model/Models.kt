@@ -121,3 +121,18 @@ data class StaffRow(
     val requestedAt: Long = 0L,
     val requestStatus: String = ""
 )
+
+/** One entry of /thermal_guard/threshold_log: who changed the thresholds, and from what to what. */
+data class ThresholdChange(
+    val key: String = "",
+    val warningC: Double? = null,
+    val criticalC: Double? = null,
+    val previousWarningC: Double? = null,
+    val previousCriticalC: Double? = null,
+    val changedByUid: String = "",
+    val changedByName: String = "",
+    val changedByEmail: String = "",
+    /** Role at the time of the change: "admin" or "staff". */
+    val changedByRole: String = "",
+    val changedAtMillis: Long = 0L
+)

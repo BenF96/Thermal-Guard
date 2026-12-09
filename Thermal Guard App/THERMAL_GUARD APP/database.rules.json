@@ -48,6 +48,14 @@
         ".read": "auth != null && root.child('thermal_guard/users/' + auth.uid + '/active').val() === true && root.child('thermal_guard/users/' + auth.uid + '/role').val() === 'admin'",
         ".write": "auth != null && root.child('thermal_guard/users/' + auth.uid + '/active').val() === true && root.child('thermal_guard/users/' + auth.uid + '/role').val() === 'admin'"
       },
+      "threshold_log": {
+        ".read": "auth != null && root.child('thermal_guard/users/' + auth.uid + '/active').val() === true && (root.child('thermal_guard/users/' + auth.uid + '/role').val() === 'admin' || root.child('thermal_guard/users/' + auth.uid + '/role').val() === 'staff')",
+        ".indexOn": ["changedAt"],
+        "$entryId": {
+          ".write": "!data.exists() && newData.exists() && auth != null && root.child('thermal_guard/users/' + auth.uid + '/active').val() === true && root.child('thermal_guard/users/' + auth.uid + '/role').val() === 'admin'",
+          ".validate": "newData.hasChildren(['warning_temp_c', 'critical_temp_c', 'changedBy', 'changedByRole', 'changedAt']) && newData.child('warning_temp_c').isNumber() && newData.child('critical_temp_c').isNumber() && newData.child('warning_temp_c').val() < newData.child('critical_temp_c').val() && newData.child('changedBy').val() === auth.uid && newData.child('changedByRole').val() === root.child('thermal_guard/users/' + auth.uid + '/role').val() && newData.child('changedAt').val() === now"
+        }
+      },
       "users": {
         ".read": "auth != null && root.child('thermal_guard/users/' + auth.uid + '/active').val() === true && root.child('thermal_guard/users/' + auth.uid + '/role').val() === 'admin'",
         ".write": "auth != null && root.child('thermal_guard/users/' + auth.uid + '/active').val() === true && root.child('thermal_guard/users/' + auth.uid + '/role').val() === 'admin'",

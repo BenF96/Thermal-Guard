@@ -4,12 +4,17 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="72dp" android:gravity="center_vertical" android:orientation="horizontal">
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Weekly History" android:textColor="@color/tg_text" android:textSize="27sp" android:textStyle="bold"/>
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Peak temperature at each threshold, Monday to Sunday" android:textColor="@color/tg_muted" android:textSize="12sp"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="Each zone's peak temperature, Monday to Sunday" android:textColor="@color/tg_muted" android:textSize="12sp"/>
         </LinearLayout>
         <ImageButton android:id="@+id/btnRefreshWeek" android:layout_width="46dp" android:layout_height="46dp" android:background="@drawable/bg_icon_circle" android:contentDescription="Refresh" android:padding="12dp" android:src="@drawable/ic_settings_refresh" app:tint="@color/tg_blue_2"/>
     </LinearLayout>
 
+    <!-- Zone tabs, styled like the Alerts tabs (ALL / CRITICAL / WARNING / SYSTEM). -->
     <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="@color/tg_surface_2" app:cardCornerRadius="18dp" app:strokeColor="@color/tg_border" app:strokeWidth="1dp">
+        <com.google.android.material.tabs.TabLayout android:id="@+id/zoneTabs" android:layout_width="match_parent" android:layout_height="50dp" app:tabIndicatorColor="@color/tg_blue_2" app:tabIndicatorFullWidth="false" app:tabSelectedTextColor="@color/tg_text" app:tabTextColor="@color/tg_muted"/>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" app:cardBackgroundColor="@color/tg_surface_2" app:cardCornerRadius="18dp" app:strokeColor="@color/tg_border" app:strokeWidth="1dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:padding="4dp">
             <com.google.android.material.button.MaterialButton android:id="@+id/btnPrevWeek" style="@style/Widget.Material3.Button.TextButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="Previous week" android:insetLeft="0dp" android:insetRight="0dp" android:padding="0dp" android:text="‹" android:textColor="@color/tg_blue_2" android:textSize="24sp"/>
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center_horizontal" android:orientation="vertical">
@@ -19,6 +24,8 @@
             <com.google.android.material.button.MaterialButton android:id="@+id/btnNextWeek" style="@style/Widget.Material3.Button.TextButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="Next week" android:insetLeft="0dp" android:insetRight="0dp" android:padding="0dp" android:text="›" android:textColor="@color/tg_blue_2" android:textSize="24sp"/>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.button.MaterialButton android:id="@+id/btnThresholdLog" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="Threshold changes • who changed the limits" android:textAllCaps="false" android:textColor="@color/tg_blue_2" android:textSize="13sp" app:cornerRadius="14dp" app:icon="@drawable/ic_settings_shield" app:iconGravity="textStart" app:iconTint="@color/tg_blue_2" app:strokeColor="@color/tg_border"/>
 
     <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:clipToPadding="false" android:paddingTop="10dp" android:paddingBottom="18dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">

@@ -284,6 +284,8 @@ class SettingsFragment : Fragment() {
                 onCancel = { syncSirenSelection() })
         }
 
+        b.btnThresholdLog.setOnClickListener { (activity as? MainActivity)?.openThresholdLog(fromSettings = true) }
+
         b.btnSaveThresholds.setOnClickListener {
             val current = _binding ?: return@setOnClickListener
             if (!isAdmin) return@setOnClickListener
@@ -298,8 +300,8 @@ class SettingsFragment : Fragment() {
                     current.warningLayout.error = "Warning must be lower than critical"
                     current.criticalLayout.error = "Valid range is 0–80 °C"
                 }
-                else -> repo.setThresholds(warning, critical) { ok, err ->
-                    showToastSafely(if (ok) "Thresholds saved" else err ?: "Save failed")
+                else -> repo.setThresholds(warning, critical, (activity as? MainActivity)?.profile) { ok, err ->
+                    showToastSafely(if (ok) err ?: "Thresholds saved" else err ?: "Save failed")
                 }
             }
         }

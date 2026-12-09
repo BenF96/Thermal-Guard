@@ -288,6 +288,18 @@
                     app:icon="@drawable/ic_settings_shield"
                     app:iconGravity="textStart"
                     app:iconTint="@color/tg_white" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnThresholdLog"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="View threshold change log"
+                    android:textAllCaps="false"
+                    android:textColor="@color/tg_blue_2"
+                    app:cornerRadius="14dp"
+                    app:strokeColor="@color/tg_border" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
